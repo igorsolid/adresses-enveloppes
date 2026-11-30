@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Adresses - Enveloppes 110 × 220 mm v1.1</title>
+<style>
+:root {
+  --bleu: #1a5276;
+  --bleu-clair: #d6eaf8;
+  --gris: #f4f4f4;
+  --bordure: #ccc;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font: 14px/1.5 'Segoe UI', Tahoma, sans-serif; background: var(--gris); color: #333; }
+
+.barre {
+  background: var(--bleu);
+  color: #fff;
+  padding: 10px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  border-bottom: 3px solid #0e3252;
+}
+.barre h1 { font-size: 18px; margin-right: 16px; font-weight: 600; white-space: nowrap; }
+.barre button {
+  background: #fff; color: var(--bleu); border: none; padding: 7px 16px;
+  border-radius: 4px; cursor: pointer; font-size:13px; font-weight:500; white-space: nowrap;
+}
+.barre button:hover { background: var(--bleu-clair); }
+.barre button.prim { background: #27ae60; color: #fff; }
+.barre button.prim:hover { background: #2ecc71; }
+.barre button.danger { background: #c0392b; color: #fff; }
+.barre button.danger:hover { background: #e74c3c; }
+.barre button:disabled { opacity: 0.4; cursor: default; }
+.barre button.info-btn { background: #2980b9; color: #fff; border-radius: 50%; width: 32px; height: 32px; padding: 0; font-size: 16px; font-weight: bold; line-height: 32px; text-align: center; }
+.barre button.info-btn:hover { background: #3498db; }
+
+.corps { display: flex; height: calc(100vh - 56px); }
+
+.liste-col {
+  width: 420px; min-width: 300px; background: #fff;
+  border-right: 1px solid var(--bordure);
+  display: flex; flex-direction: column;
+}
+.recherche { padding: 10px; border-bottom: 1px solid var(--bordure); }
+.recherche input {
+  width: 100%; padding: 8px 12px; border: 1px solid var(--bordure);
+  border-radius: 4px; font-size: 14px;
+}
+.tableau { flex: 1; overflow-y: auto; }
+table { width: 100%; border-collapse: collapse; }
+table th {
+  position: sticky; top: 0; background: var(--bleu); color: #fff;
+  padding: 10px 12px; text-align: left; font-size: 13px; font-weight: 600;
+  cursor: pointer; user-select: none;
+}
+table th:hover { background: #1f6f9d; }
+table th .tri { float: right; font-size: 11px; opacity: 0.6; }
+table td { padding: 9px 12px; border-bottom: 1px solid #eee; font-size: 13px; }
+table tr:hover { background: #eaf2f8; cursor: pointer; }
+table tr.actif { background: var(--bleu-clair); }
+table tr.actif td:first-child { font-weight: 600; }
+.nb-contacts {
+  padding: 8px 12px; border-top: 1px solid var(--bordure);
+  font-size: 12px; color: #666; background: #fafafa;
+}
+
+.detail-col {
+  flex: 1; display: flex; flex-direction: column;
+  overflow-y: auto; padding: 16px; gap: 16px;
+}
+
+.formulaire {
+  background: #fff; border: 1px solid var(--bordure);
+  border-radius: 6px; padding: 16px;
+}
+.formulaire h2 {
+  font-size: 15px; color: var(--bleu); margin-bottom: 12px;
+  padding-bottom: 8px; border-bottom: 2px solid var(--bleu-clair);
+}
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 20px; }
+.form-grid label {
+  display: block; font-size: 12px; color: #555; margin-bottom: 3px; font-weight: 500;
+}
+.form-grid input, .form-grid textarea {
+  width: 100%; padding: 8px 10px; border: 1px solid var(--bordure);
+  border-radius: 4px; font-size: 14px; font-family: inherit;
+}
+.form-grid input:focus, .form-grid textarea:focus {
+  outline: none; border-color: var(--bleu);
+  box-shadow: 0 0 0 2px rgba(26,82,118,0.15);
+}
+.form-grid .champ-obligatoire { border-left: 3px solid var(--bleu); }
+.form-actions { margin-top: 14px; display: flex; gap: 8px; flex-wrap: wrap; }
+.form-actions button {
+  padding: 8px 20px; border: none; border-radius: 4px;
+  cursor: pointer; font-size: 13px; font-weight: 500;
+  background: var(--bleu); color: #fff;
+}
+.form-actions button.prim { background: #27ae60; }
+.form-actions button:hover { filter: brightness(1.1); }
+
+.apercu {
+  background: #fff; border: 1px solid var(--bordure);
+  border-radius: 6px; padding: 16px;
+  display: flex; flex-direction: column; align-items: center;
+}
+.apercu h2 {
+  font-size: 15px; color: var(--bleu); margin-bottom: 12px; align-self: flex-start;
+}
+
+.enveloppe-vue {
+  width: 660px; height: 330px; background: #fdfbf7;
+  border: 2px solid #555; border-radius: 4px;
+  position: relative;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+}
+.enveloppe-vue .zone-adresse-repere {
+  position:absolute;
+  left: 35%; top: 55%;
+  width: 45%; height: 35%;
+  border: 1px dashed #bbb;
+  background: rgba(26,82,118,0.04);
+}
+.enveloppe-vue .adresse-texte {
+  position: absolute;
+  left: 35%; top: 58%;
+  width: 45%;
+  font-family: Arial, sans-serif;
+  font-size: 15px; line-height: 20px; color: #111; white-space: pre-line;
+}
+.enveloppe-vue .marque {
+  position: absolute; bottom: 6px; left: 0; right: 0;
+  text-align: center; font-size: 11px; color: #999;
+}
+.zone-vide {
+  display: flex; align-items: center; justify-content: center;
+  width: 660px; height: 330px; background: #f9f9f9;
+  border: 2px dashed #ccc; border-radius: 4px;
+  color: #999; font-size: 14px;
+}
+
+/* ===== ZONE D'IMPRESSION ===== */
+#zone-impression { display: none; }
+.page-impression {
+  width: 297mm; height: 210mm; position: relative;
+  background: #fff;
+}
+.env-print {
+  position: absolute;
+  left: 50%; top: 50%;
+  width: 220mm; height: 110mm;
+  transform: translate(-50%, -50%);
+  border: 1px solid #999;
+}
+.env-print .repere { display: none; }
+.adr-print {
+  position: absolute;
+  left: 16mm; top: 40mm;
+  width: 80mm;
+  font-family: Arial, sans-serif;
+  font-size: 14pt; line-height: 18pt; color: #000; white-space: pre-line;
+}
+
+/* ===== IMPRESSION ===== */
+@media print {
+  @page { size: A4 landscape; margin: 0; }
+  html, body { background:#fff !important; margin:0 !important; padding:0 !important; }
+  .barre, .corps { display:none !important; }
+  #zone-impression { display:block !important; }
+  .page-impression { width:297mm; height:210mm; page-break-after: always; break-after: page; }
+  .page-impression:last-child { page-break-after: auto; break-after: auto; }
+  .env-print {
+    position: absolute;
+    left: 50%; top: 50%;
+    width: 220mm; height: 110mm;
+    transform: translate(-50%, -50%);
+    border: none;
+  }
+  .adr-print {
+    position: absolute;
+    left: 70mm; top: 20mm;
+    width: 110mm;
+    font-family: Arial, sans-serif;
+    font-size: 22pt; line-height: 22pt; color: #000; white-space: pre-line;
+  }
+}
+
+/* ===== MODAL D'AIDE ===== */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 1000;
+  justify-content: center;
+  align-items: center;
+}
+.modal-overlay.visible {
+  display: flex;
+}
+.modal {
+  background: #fff;
+  border-radius: 8px;
+  padding: 24px;
+  max-width: 600px;
+  width: 90%;
+  max-height: 80vh;
+  overflow-y: auto;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+}
+.modal h2 {
+  color: var(--bleu);
+  margin-bottom: 16px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--bleu-clair);
+}
+.modal h3 {
+  color: var(--bleu);
+  margin: 16px 0 8px;
+  font-size: 14px;
+}
+.modal p, .modal li {
+  font-size: 13px;
+  line-height: 1.6;
+  color: #444;
+}
+.modal ul {
+  padding-left: 20px;
+  margin: 8px 0;
+}
+.modal li {
+  margin-bottom: 4px;
+}
+.modal button {
+  margin-top: 16px;
+  padding: 8px 24px;
+  background: var(--bleu);
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+}
+.modal button:hover {
+  filter: brightness(1.1);
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 800px) {
+  .corps { flex-direction: column; }
+  .liste-col { width:100%; height:40vh; border-right:none; border-bottom:1px solid var(--bordure); }
+  .detail-col { height:60vh; }
+  .form-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="barre">
+  <h1>📬 Adresses</h1>
+  <button onclick="nouveauContact()">+ Nouveau</button>
+  <button onclick="exporterJSON()">💾 Exporter</button>
+  <button onclick="importerJSON()">📂 Importer</button>
+  <span style="flex-basis:100%;height:0;"></span>
+  <button onclick="imprimerSelection()" id="btnImprimerUn" disabled>🖨 Sélection</button>
+  <button onclick="imprimerTous()" id="btnImprimerTous" disabled>🖨 Tous</button>
+  <button onclick="supprimerContact()" id="btnSupprimer" class="danger" disabled>🗑</button>
+  <button class="info-btn" onclick="afficherAide()" title="Aide">?</button>
+</div>
+
+<!-- ===== MODAL D'AIDE ===== -->
+<div class="modal-overlay" id="modal-aide">
+  <div class="modal">
+    <h2>📖 Aide — Gestion d'adresses</h2>
+
+    <h3>➕ Ajouter un contact</h3>
+    <ul>
+      <li>Cliquez sur <b>+ Nouveau</b> ou sélectionnez un contact existant pour le modifier</li>
+      <li>Remplissez le formulaire (le <b>Nom</b> est obligatoire)</li>
+      <li>Cliquez sur <b>💾 Enregistrer</b> pour sauvegarder</li>
+    </ul>
+
+    <h3>🔍 Rechercher</h3>
+    <ul>
+      <li>Utilisez la barre de recherche pour filtrer par nom, prénom ou ville</li>
+      <li>Cliquez sur les en-têtes de colonnes (Nom, Prénom, Ville, CP) pour trier</li>
+    </ul>
+
+    <h3>🖨 Imprimer des enveloppes</h3>
+    <ul>
+      <li><b>🖨 Sélection</b> : imprime l'enveloppe du contact sélectionné</li>
+      <li><b>🖨 Tous</b> : imprime une enveloppe par contact</li>
+      <li>Assurez-vous que votre imprimante est en <b>paysage</b> et <b>format 110 × 220 mm</b></li>
+    </ul>
+
+    <h3>💾 Sauvegarder et restaurer</h3>
+    <ul>
+      <li><b>💾 Exporter</b> : télécharge vos contacts en fichier <code>.json</code> (à conserver précieusement)</li>
+      <li><b>📂 Importer</b> : recharge vos contacts depuis un fichier <code>.json</code> (fusionne sans doublons)</li>
+      <li>⚠️ Pour transporter vos contacts d'un PC à l'autre, exportez, copiez le fichier sur clé USB, puis importez sur le nouveau PC</li>
+    </ul>
+
+    <h3>🗑 Supprimer</h3>
+    <ul>
+      <li>Sélectionnez un contact, puis cliquez sur <b>🗑</b></li>
+      <li>Une confirmation vous sera demandée</li>
+    </ul>
+
+    <h3>ℹ️ Informations</h3>
+    <p>
+      Ce programme fonctionne <b>100 % hors-ligne</b>. Aucune donnée n'est envoyée sur internet.
+      Vos contacts sont stockés localement dans le navigateur.
+      <br><br>
+      <b>Version 1.1</b> — Enveloppes 110 × 220 mm
+    </p>
+
+    <button onclick="fermerAide()">✓ Fermer</button>
+  </div>
+</div>
+
+<div class="corps">
+  <div class="liste-col">
+    <div class="recherche">
+      <input type="text" id="recherche" placeholder="🔍 Filtrer par nom, prénom ou ville..." oninput="rafraichir()">
+    </div>
+    <div class="tableau">
+      <table>
+        <thead>
+          <tr>
+            <th onclick="trier('nom')">Nom <span class="tri" id="tri-nom">▲</span></th>
+            <th onclick="trier('prenom')">Prénom <span class="tri" id="tri-prenom">▲</span></th>
+            <th onclick="trier('ville')">Ville <span class="tri" id="tri-ville">▲</span></th>
+            <th onclick="trier('cp')">CP <span class="tri" id="tri-cp">▲</span></th>
+          </tr>
+        </thead>
+        <tbody id="corps-tableau"></tbody>
+      </table>
+    </div>
+    <div class="nb-contacts" id="nb-contacts">0 contact(s)</div>
+  </div>
+
+  <div class="detail-col">
+    <div class="formulaire" id="formulaire" style="display:none;">
+      <h2 id="titre-formulaire">Nouveau contact</h2>
+      <div class="form-grid">
+        <div><label>Civilité</label><input type="text" id="f-civ" placeholder="M, Mme, Mlle..."></div>
+        <div><label>Nom <span style="color:red;">*</span></label><input type="text" id="f-nom" class="champ-obligatoire" placeholder="Nom de famille"></div>
+        <div><label>Prénom</label><input type="text" id="f-pren" placeholder="Prénom(s)"></div>
+        <div><label>N° et voie</label><input type="text" id="f-rue" placeholder="15 rue de la Paix"></div>
+        <div><label>Complément d'adresse</label><input type="text" id="f-comp" placeholder="Résidence Les Lilas..."></div>
+        <div><label>Code postal</label><input type="text" id="f-cp" placeholder="75001"></div>
+        <div><label>Ville</label><input type="text" id="f-ville" placeholder="Paris"></div>
+        <div><label>Pays</label><input type="text" id="f-pays" placeholder="FRANCE" value="FRANCE"></div>
+        <div><label>E-mail</label><input type="email" id="f-email" placeholder="jean.dupont@mail.com"></div>
+        <div><label>Téléphone</label><input type="tel" id="f-tel" placeholder="01 23 45 67 89"></div>
+        <div style="grid-column: 1 / -1;"><label>Note interne</label><textarea id="f-note" rows="2" placeholder="Remarque..."></textarea></div>
+      </div>
+      <div class="form-actions">
+        <button class="prim" onclick="sauvegarderContact()">💾 Enregistrer</button>
+        <button onclick="viderFormulaire()">↺ Vider</button>
+      </div>
+    </div>
+
+    <div class="apercu" id="apercu">
+      <h2>📩 Aperçu de l'enveloppe</h2>
+      <div id="zone-apercu">
+        <div class="zone-vide">Sélectionnez un contact pour voir l'aperçu</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="zone-impression"></div>
+<input type="file" id="input-import" accept=".json" style="display:none" onchange="traiterImport(event)">
+
+<script>
+let contacts = [];
+let indexSelectionne = -1;
+let triePar = 'nom';
+let trieDesc = false;
+
+// ===== SAUVEGARDE / CHARGEMENT =====
+function charger() {
+  try {
+    const t = localStorage.getItem('adresses_contacts');
+    if (t) contacts = JSON.parse(t);
+  } catch(e) { contacts = []; }
+  if (!Array.isArray(contacts)) contacts = [];
+  rafraichir();
+}
+
+function sauvegarderLocalStorage() {
+  localStorage.setItem('adresses_contacts', JSON.stringify(contacts));
+}
+
+// ===== FORMULAIRE =====
+const CHAMPS = ['f-civ','f-nom','f-pren','f-rue','f-comp','f-cp','f-ville','f-pays','f-email','f-tel','f-note'];
+
+function viderFormulaire() {
+  CHAMPS.forEach(id => document.getElementById(id).value = '');
+  document.getElementById('f-pays').value = 'FRANCE';
+  document.getElementById('titre-formulaire').textContent = 'Nouveau contact';
+  indexSelectionne = -1;
+  mettreAJourBoutons();
+  rafraichir();
+  document.getElementById('zone-apercu').innerHTML = '<div class="zone-vide">Sélectionnez un contact</div>';
+}
+
+function remplirFormulaire(c) {
+  document.getElementById('f-civ').value   = c.civ   || '';
+  document.getElementById('f-nom').value   = c.nom   || '';
+  document.getElementById('f-pren').value  = c.pren  || '';
+  document.getElementById('f-rue').value   = c.rue   || '';
+  document.getElementById('f-comp').value  = c.comp  || '';
+  document.getElementById('f-cp').value    = c.cp    || '';
+  document.getElementById('f-ville').value = c.ville || '';
+  document.getElementById('f-pays').value  = c.pays  || 'FRANCE';
+  document.getElementById('f-email').value = c.email || '';
+  document.getElementById('f-tel').value   = c.tel   || '';
+  document.getElementById('f-note').value  = c.note  || '';
+}
+
+function lireFormulaire() {
+  const nom = document.getElementById('f-nom').value.trim();
+  if (!nom) { alert('Le nom est obligatoire pour ajouter un contact.'); return null; }
+  return {
+    civ:   document.getElementById('f-civ').value.trim(),
+    nom:   nom,
+    pren:  document.getElementById('f-pren').value.trim(),
+    rue:   document.getElementById('f-rue').value.trim(),
+    comp:  document.getElementById('f-comp').value.trim(),
+    cp:    document.getElementById('f-cp').value.trim(),
+    ville: document.getElementById('f-ville').value.trim(),
+    pays:  document.getElementById('f-pays').value.trim() || 'FRANCE',
+    email: document.getElementById('f-email').value.trim(),
+    tel:   document.getElementById('f-tel').value.trim(),
+    note:  document.getElementById('f-note').value.trim(),
+    date:  new Date().toISOString()
+  };
+}
+
+// ===== OPERATIONS CONTACTS =====
+function nouveauContact() {
+  viderFormulaire();
+  document.getElementById('formulaire').style.display = 'block';
+  document.getElementById('f-nom').focus();
+}
+
+function sauvegarderContact() {
+  const c = lireFormulaire();
+  if (!c) return;
+  if (indexSelectionne >= 0) {
+    contacts[indexSelectionne] = c;
+  } else {
+    contacts.push(c);
+  }
+  appliquerTrie();
+  sauvegarderLocalStorage();
+  rafraichir();
+  const idx = contacts.indexOf(c);
+  if (idx >= 0) { indexSelectionne = idx; selectionnerContact(idx); }
+  mettreAJourBoutons();
+}
+
+function supprimerContact() {
+  if (indexSelectionne < 0) return;
+  const c = contacts[indexSelectionne];
+  if (!confirm('Supprimer ' + (c.pren||'') + ' ' + (c.nom||'') + ' ?')) return;
+  contacts.splice(indexSelectionne, 1);
+  sauvegarderLocalStorage();
+  viderFormulaire();
+  rafraichir();
+}
+
+function selectionnerContact(i) {
+  indexSelectionne = i;
+  remplirFormulaire(contacts[i]);
+  document.getElementById('titre-formulaire').textContent =
+    (contacts[i].pren ? contacts[i].pren + ' ' : '') + contacts[i].nom;
+  document.getElementById('formulaire').style.display = 'block';
+  mettreAJourBoutons();
+  rafraichir();
+  afficherApercu(contacts[i]);
+}
+
+// ===== TRI =====
+function appliquerTrie() {
+  contacts.sort((a, b) => {
+    const aNom = (a.nom||'').toLowerCase(), bNom = (b.nom||'').toLowerCase();
+    const aPren = (a.pren||'').toLowerCase(), bPren = (b.pren||'').toLowerCase();
+    const aVille = (a.ville||'').toLowerCase(), bVille = (b.ville||'').toLowerCase();
+    const aCp = a.cp||'', bCp = b.cp||'';
+    let v;
+    if (triePar === 'nom') v = aNom < bNom ? -1 : aNom > bNom ? 1 : aPren.localeCompare(bPren, 'fr');
+    else if (triePar === 'prenom') v = aPren < bPren ? -1 : aPren > bPren ? 1 : aNom.localeCompare(bNom, 'fr');
+    else if (triePar === 'ville') v = aVille < bVille ? -1 : aVille > bVille ? 1 : aCp.localeCompare(bCp);
+    else v = aCp.localeCompare(bCp);
+    return trieDesc ? -v : v;
+  });
+}
+
+function trier(colonne) {
+  if (triePar === colonne && !trieDesc) trieDesc = true;
+  else if (triePar === colonne && trieDesc) { triePar = 'nom'; trieDesc = false; }
+  else { triePar = colonne; trieDesc = false; }
+  ['nom','prenom','ville','cp'].forEach(c => {
+    const el = document.getElementById('tri-' + c);
+    if (el) el.textContent = (c === triePar && trieDesc ? '▼' : '▲');
+  });
+  appliquerTrie();
+  sauvegarderLocalStorage();
+  rafraichir();
+}
+
+// ===== FILTRE =====
+function rafraichir() {
+  const tbody = document.getElementById('corps-tableau');
+  const filtre = document.getElementById('recherche').value.toLowerCase();
+  tbody.innerHTML = '';
+  let compte = 0;
+  contacts.forEach((c, i) => {
+    const texte = ((c.nom||'') + ' ' + (c.pren||'') + ' ' + (c.ville||'')).toLowerCase();
+    if (filtre && !texte.includes(filtre)) return;
+    compte++;
+    const tr = document.createElement('tr');
+    if (i === indexSelectionne) tr.className = 'actif';
+    tr.onclick = () => selectionnerContact(i);
+    tr.innerHTML = '<td>' + esc(c.nom) + '</td><td>' + esc(c.pren) + '</td><td>' + esc(c.ville) + '</td><td>' + esc(c.cp) + '</td>';
+    tbody.appendChild(tr);
+  });
+  document.getElementById('nb-contacts').textContent = compte + ' contact(s) sur ' + contacts.length + ' au total';
+}
+
+// ===== BOUTONS =====
+function mettreAJourBoutons() {
+  const a = indexSelectionne >= 0;
+  document.getElementById('btnImprimerUn').disabled = !a;
+  document.getElementById('btnImprimerTous').disabled = contacts.length === 0;
+  document.getElementById('btnSupprimer').disabled = !a;
+}
+
+// ===== APERÇU =====
+function lignesAdresse(c) {
+  const l = [];
+  const nom = [c.civ, c.pren, c.nom].filter(Boolean).join(' ').toUpperCase();
+  if (nom) l.push(nom);
+  if (c.rue) l.push(c.rue);
+  if (c.comp) l.push(c.comp);
+  const cpv = [c.cp, (c.ville||'').toUpperCase()].filter(Boolean).join(' ');
+  if (cpv) l.push(cpv);
+  if (c.pays && c.pays.toUpperCase() !== 'FRANCE') l.push(c.pays.toUpperCase());
+  return l;
+}
+
+function afficherApercu(c) {
+  const lignes = lignesAdresse(c);
+  const zone = document.getElementById('zone-apercu');
+  zone.innerHTML = '<div class="enveloppe-vue">'
+    + '<div class="zone-adresse-repere"></div>'
+    + '<div class="adresse-texte">' + esc(lignes.join('\n')) + '</div>'
+    + '<div class="marque">110 × 220 mm</div></div>';
+}
+
+function esc(text) {
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+// ===== IMPRESSION =====
+function genererPDF(lignes) {
+  const zone = document.getElementById('zone-impression');
+  zone.innerHTML = '';
+
+  lignes.forEach(lignesAdr => {
+    const page = document.createElement('div');
+    page.className = 'page-impression';
+    const env = document.createElement('div');
+    env.className = 'env-print';
+
+    const adr = document.createElement('div');
+    adr.className = 'adr-print';
+    adr.textContent = lignesAdr.join('\n');
+    env.appendChild(adr);
+
+    page.appendChild(env);
+    zone.appendChild(page);
+  });
+}
+
+function imprimerSelection() {
+  if (indexSelectionne < 0) return;
+  const c = contacts[indexSelectionne];
+  genererPDF([lignesAdresse(c)]);
+  window.print();
+}
+
+function imprimerTous() {
+  if (contacts.length === 0) return;
+  appliquerTrie();
+  sauvegarderLocalStorage();
+  const lignes = contacts.map(c => lignesAdresse(c));
+  genererPDF(lignes);
+  window.print();
+}
+
+// ===== EXPORT / IMPORT =====
+function exporterJSON() {
+  if (contacts.length === 0) { alert('Aucun contact à exporter.'); return; }
+  const data = JSON.stringify(contacts, null, 2);
+  const blob = new Blob([data], {type: 'application/json;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'contacts_' + new Date().toISOString().slice(0,10) + '.json';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importerJSON() {
+  document.getElementById('input-import').click();
+}
+
+function traiterImport(e) {
+  const fichier = e.target.files[0];
+  if (!fichier) return;
+  const lecteur = new FileReader();
+  lecteur.onload = function(ev) {
+    try {
+      const donnees = JSON.parse(ev.target.result);
+      if (!Array.isArray(donnees)) throw new Error('Format invalide');
+      const nb = donnees.length;
+      if (!confirm('Importer ' + nb + ' contact(s) ? Les contacts existants seront fusionnés.')) return;
+      const existants = contacts.map(c => (c.nom||'').toLowerCase() + '|' + (c.cp||'') + '|' + (c.ville||''));
+      let ajoutes = 0;
+      donnees.forEach(c => {
+        const cle = (c.nom||'').toLowerCase() + '|' + (c.cp||'') + '|' + (c.ville||'');
+        if (!existants.includes(cle)) {
+          contacts.push(c);
+          existants.push(cle);
+          ajoutes++;
+        }
+      });
+      appliquerTrie();
+      sauvegarderLocalStorage();
+      rafraichir();
+      alert(ajoutes + ' contact(s) ajouté(s), ' + (nb - ajoutes) + ' doublon(s) ignoré(s).');
+    } catch(err) {
+      alert('Fichier illisible : ' + err.message);
+    }
+  };
+  lecteur.readAsText(fichier, 'utf-8');
+  e.target.value = '';
+}
+
+// ===== AIDE =====
+function afficherAide() {
+  document.getElementById('modal-aide').classList.add('visible');
+}
+
+function fermerAide() {
+  document.getElementById('modal-aide').classList.remove('visible');
+}
+
+// Fermer avec Escape
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') fermerAide();
+});
+
+// Fermer en cliquant hors du modal
+document.getElementById('modal-aide').addEventListener('click', (e) => {
+  if (e.target === document.getElementById('modal-aide')) fermerAide();
+});
+
+// ===== EVENEMENTS IMPRESSION =====
+window.addEventListener('beforeprint', () => {
+  document.querySelectorAll('button').forEach(b => b.style.visibility = 'hidden');
+});
+window.addEventListener('afterprint', () => {
+  document.querySelectorAll('button').forEach(b => b.style.visibility = '');
+});
+
+// ===== DEMARRAGE =====
+charger();
+appliquerTrie();
+rafraichir();
+</script>
+</body>
+</html>
