@@ -1,4 +1,383 @@
 <!DOCTYPE html>
+<html lang="fr"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adresses - Enveloppes 110 x 220 mm</title>
+<style>
+:root{--bleu:#1a5276;--clair:#d6eaf8;--gris:#f4f4f4;--bordure:#ccc}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:14px/1.5 "Segoe UI",Tahoma,sans-serif;background:var(--gris);color:#333}
+button{cursor:pointer}
+.barre{background:var(--bleu);color:#fff;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-bottom:3px solid #0e3252}
+.barre h1{font-size:18px;margin-right:16px}
+.barre button{background:#fff;color:var(--bleu);border:0;padding:7px 14px;border-radius:4px;font-size:13px}
+.barre button.prim{background:#27ae60;color:white}
+.barre button.danger{background:#c0392b;color:white}
+.barre button:disabled{opacity:.4;cursor:default}
+.barre .saut{flex-basis:100%;height:0}
+.corps{display:flex;height:calc(100vh - 56px)}
+.liste-col{width:420px;min-width:300px;background:white;border-right:1px solid var(--bordure);display:flex;flex-direction:column}
+.recherche{padding:10px;border-bottom:1px solid var(--bordure)}
+.recherche input{width:100%;padding:8px 12px;border:1px solid var(--bordure);border-radius:4px;font-size:14px}
+.tableau{flex:1;overflow:auto}
+table{width:100%;border-collapse:collapse}
+th{position:sticky;top:0;background:var(--bleu);color:white;padding:10px 12px;text-align:left;cursor:pointer}
+td{padding:9px 12px;border-bottom:1px solid #eee;font-size:13px}
+tbody tr:hover{background:#eaf2f8;cursor:pointer}
+tbody tr.actif{background:var(--clair)}
+.nb-contacts{padding:8px 12px;border-top:1px solid var(--bordure);font-size:12px;color:#666}
+.detail-col{flex:1;display:flex;flex-direction:column;overflow:auto;padding:16px;gap:16px}
+.formulaire,.apercu{background:white;border:1px solid var(--bordure);border-radius:6px;padding:16px}
+.formulaire h2,.apercu h2{font-size:15px;color:var(--bleu);margin-bottom:12px;padding-bottom:8px;border-bottom:2px solid var(--clair)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 20px}
+.form-grid label{display:block;font-size:12px;color:#555;margin-bottom:3px}
+.form-grid input,.form-grid textarea{width:100%;padding:8px 10px;border:1px solid var(--bordure);border-radius:4px;font:14px inherit}
+.form-actions{margin-top:14px;display:flex;gap:8px}
+.form-actions button{padding:8px 20px;border:0;border-radius:4px;background:var(--bleu);color:white}
+.form-actions .prim{background:#27ae60}
+.apercu{display:flex;flex-direction:column;align-items:center;flex:1;min-width:0}
+#zone-apercu{width:100%;display:flex;justify-content:center;min-height:0}
+.enveloppe-vue,.zone-vide{width:min(660px,100%);height:330px;border-radius:4px}
+.enveloppe-vue{background:#fdfbf7;border:2px solid #555;position:relative}
+.repere{position:absolute;left:40%;top:50%;width:55%;height:40%;border:1px dashed #bbb;background:#d6eaf822}
+.adresse{position:absolute;left:40%;top:52%;width:55%;font:15px/20px Arial,sans-serif;white-space:pre-line;color:#111}
+.marque{position:absolute;bottom:6px;left:0;right:0;text-align:center;font-size:11px;color:#999}
+.zone-vide{display:flex;align-items:center;justify-content:center;border:2px dashed #ccc;color:#999;background:#f9f9f9}
+#zone-impression{display:none}
+.page-impression{width:297mm;height:210mm;position:relative;background:white}
+.env-print{position:absolute;left:50%;top:50%;width:220mm;height:110mm;transform:translate(-50%,-50%)}
+.adr-print{position:absolute;left:70mm;top:20mm;width:110mm;font:22pt/22pt Arial,sans-serif;white-space:pre-line;color:#000}
+.modal-overlay{display:none;position:fixed;inset:0;background:#0008;z-index:10;justify-content:center;align-items:center}
+.modal-overlay.visible{display:flex}
+.modal{background:white;border-radius:8px;padding:24px;max-width:600px;width:90%;max-height:80vh;overflow:auto}
+.modal h2,.modal h3{color:var(--bleu);margin-bottom:10px}
+.modal p,.modal li{font-size:13px;line-height:1.6}
+.modal ul{padding-left:22px;margin:8px 0}
+.modal button{margin-top:16px;padding:8px 24px;background:var(--bleu);color:white;border:0;border-radius:4px}
+@media print{
+ @page{size:A4 landscape;margin:0}
+ html,body{margin:0!important;background:white!important}
+ .barre,.corps{display:none!important}
+ #zone-impression{display:block!important}
+ .page-impression{page-break-after:always;break-after:page}
+ .page-impression:last-child{page-break-after:auto;break-after:auto}
+}
+@media(max-width:800px){
+ .corps{flex-direction:column}
+ .liste-col{width:100%;height:40vh}
+ .detail-col{height:60vh}
+ .form-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<div class="barre">
+  <h1>Adresses</h1>
+  <button onclick="nouveauContact()">+ Nouveau</button>
+  <button onclick="exporterJSON()">Exporter</button>
+  <button onclick="importerJSON()">Importer</button>
+  <button onclick="telechargerApp()">Télécharger</button>
+  <span class="saut"></span>
+  <button id="btnImprimerUn" onclick="imprimerSelection()" disabled="">Imprimer selection</button>
+  <button id="btnImprimerTous" onclick="imprimerTous()" disabled="">Imprimer tous</button>
+  <button id="btnSupprimer" class="danger" onclick="supprimerContact()" disabled="">Supprimer</button>
+  <button onclick="afficherAide()" title="Aide">?</button>
+</div>
+
+<div class="modal-overlay" id="modal-aide" onclick="if(event.target===this)fermerAide()">
+  <div class="modal">
+    <h2>Aide - Gestion d'adresses</h2>
+    <h3>Ajouter ou modifier un contact</h3>
+    <p>Cliquez sur Nouveau ou selectionnez un contact. Le nom est obligatoire. Cliquez sur Enregistrer pour sauvegarder.</p>
+    <h3>Recherche et tri</h3>
+    <p>Utilisez la barre de recherche pour filtrer par nom, prenom ou ville. Cliquez sur un en-tete pour trier.</p>
+    <h3>Impression et sauvegarde</h3>
+    <p>Selection imprime le contact affiche ; Tous imprime une enveloppe par contact. Exportez regulierement les contacts en JSON pour les sauvegarder.</p>
+    <p>Les contacts sont stockes localement dans le navigateur. L'application ne les envoie pas sur Internet.</p>
+    <button onclick="fermerAide()">Fermer</button>
+  </div>
+</div>
+
+<div class="corps">
+  <div class="liste-col">
+    <div class="recherche"><input id="recherche" placeholder="Filtrer par nom, prenom ou ville..." oninput="rafraichir()"></div>
+    <div class="tableau">
+      <table>
+        <thead><tr>
+          <th onclick="trier('nom')">Nom</th>
+          <th onclick="trier('pren')">Prenom</th>
+          <th onclick="trier('ville')">Ville</th>
+          <th onclick="trier('cp')">CP</th>
+        </tr></thead>
+        <tbody id="corps-tableau"></tbody>
+      </table>
+    </div>
+    <div class="nb-contacts" id="nb-contacts">0 contact(s) affiche(s) sur 0</div>
+  </div>
+
+  <div class="detail-col">
+    <div class="formulaire" id="formulaire" style="display:none">
+      <h2 id="titre-formulaire">Nouveau contact</h2>
+      <div class="form-grid">
+        <div><label for="f-civ">Civilité</label><input id="f-civ" placeholder="M, Mme, Mlle..."></div>
+        <div><label for="f-nom">Nom *</label><input id="f-nom" placeholder="Nom de famille"></div>
+        <div><label for="f-pren">Prenom</label><input id="f-pren" placeholder="Prenom(s)"></div>
+        <div><label for="f-rue">N° et voie</label><input id="f-rue" placeholder="15 rue de la Paix"></div>
+        <div><label for="f-comp">Complement d'adresse</label><input id="f-comp" placeholder="Residence..."></div>
+        <div><label for="f-cp">Code postal</label><input id="f-cp" placeholder="75001"></div>
+        <div><label for="f-ville">Ville</label><input id="f-ville" placeholder="Paris"></div>
+        <div><label for="f-pays">Pays</label><input id="f-pays" value="FRANCE"></div>
+        <div><label for="f-email">E-mail</label><input id="f-email" type="email"></div>
+        <div><label for="f-tel">Telephone</label><input id="f-tel" type="tel"></div>
+        <div style="grid-column:1/-1"><label for="f-note">Note interne</label><textarea id="f-note" rows="2"></textarea></div>
+      </div>
+      <div class="form-actions">
+        <button class="prim" onclick="sauvegarderContact()">Enregistrer</button>
+        <button onclick="viderFormulaire()">Vider</button>
+      </div>
+    </div>
+    <div class="apercu">
+      <h2>Aperçu de l'enveloppe</h2>
+      <div id="zone-apercu"><div class="zone-vide">Selectionnez un contact pour voir l'aperçu</div></div>
+    </div>
+  </div>
+</div>
+
+<div id="zone-impression"></div>
+<input type="file" id="input-import" accept=".json,application/json" hidden="" onchange="traiterImport(event)">
+
+<script>
+"use strict";
+
+let contacts = [];
+let indexSelectionne = -1;
+let triePar = "nom";
+let trieDesc = false;
+
+const champs = ["civ","nom","pren","rue","comp","cp","ville","pays","email","tel","note"];
+
+function valeur(id){return document.getElementById("f-"+id).value.trim()}
+function enregistrerLocal(){try{localStorage.setItem("adresses_contacts",JSON.stringify(contacts))}catch(e){alert("Impossible de sauvegarder dans le navigateur.")}}
+
+function charger(){
+  try{
+    const donnees=JSON.parse(localStorage.getItem("adresses_contacts")||"[]");
+    contacts=Array.isArray(donnees)?donnees:[];
+  }catch(e){contacts=[]}
+  appliquerTrie();
+  rafraichir();
+  mettreAJourBoutons();
+}
+
+function lireFormulaire(){
+  const nom=valeur("nom");
+  if(!nom){alert("Le nom est obligatoire.");document.getElementById("f-nom").focus();return null}
+  const c={};
+  champs.forEach(k=>c[k]=valeur(k));
+  if(!c.pays)c.pays="FRANCE";
+  c.date=new Date().toISOString();
+  return c;
+}
+
+function nouveauContact(){
+  viderFormulaire();
+  document.getElementById("formulaire").style.display="block";
+  document.getElementById("f-nom").focus();
+}
+
+function viderFormulaire(){
+  champs.forEach(k=>document.getElementById("f-"+k).value="");
+  document.getElementById("f-pays").value="FRANCE";
+  document.getElementById("titre-formulaire").textContent="Nouveau contact";
+  indexSelectionne=-1;
+  document.getElementById("zone-apercu").innerHTML='<div class="zone-vide">Selectionnez un contact</div>';
+  mettreAJourBoutons();
+  rafraichir();
+}
+
+function sauvegarderContact(){
+  const c=lireFormulaire();
+  if(!c)return;
+  if(indexSelectionne>=0)contacts[indexSelectionne]=c;
+  else contacts.push(c);
+  appliquerTrie();
+  enregistrerLocal();
+  indexSelectionne=contacts.indexOf(c);
+  selectionnerContact(indexSelectionne);
+}
+
+function selectionnerContact(i){
+  if(i<0||i>=contacts.length)return;
+  indexSelectionne=i;
+  const c=contacts[i];
+  champs.forEach(k=>document.getElementById("f-"+k).value=c[k]||"");
+  document.getElementById("f-pays").value=c.pays||"FRANCE";
+  document.getElementById("titre-formulaire").textContent=((c.pren?c.pren+" ":"")+c.nom)||"Contact";
+  document.getElementById("formulaire").style.display="block";
+  afficherApercu(c);
+  mettreAJourBoutons();
+  rafraichir();
+}
+
+function supprimerContact(){
+  if(indexSelectionne<0)return;
+  const c=contacts[indexSelectionne];
+  if(!confirm("Supprimer "+(c.pren?c.pren+" ":"")+c.nom+" ?"))return;
+  contacts.splice(indexSelectionne,1);
+  indexSelectionne=-1;
+  enregistrerLocal();
+  viderFormulaire();
+}
+
+function appliquerTrie(){
+  contacts.sort((a,b)=>{
+    const x=String(a[triePar]||"").toLocaleLowerCase("fr");
+    const y=String(b[triePar]||"").toLocaleLowerCase("fr");
+    return (trieDesc?-1:1)*x.localeCompare(y,"fr",{numeric:true});
+  });
+}
+
+function trier(col){
+  if(triePar===col)trieDesc=!trieDesc;
+  else{triePar=col;trieDesc=false}
+  appliquerTrie();
+  enregistrerLocal();
+  rafraichir();
+}
+
+function rafraichir(){
+  const tbody=document.getElementById("corps-tableau");
+  if(!tbody)return;
+  tbody.replaceChildren();
+  const filtre=(document.getElementById("recherche")?.value||"").toLocaleLowerCase("fr");
+  let compte=0;
+  contacts.forEach((c,i)=>{
+    const texte=[c.nom,c.pren,c.ville].join(" ").toLocaleLowerCase("fr");
+    if(filtre&&!texte.includes(filtre))return;
+    compte++;
+    const tr=document.createElement("tr");
+    if(i===indexSelectionne)tr.className="actif";
+    tr.onclick=()=>selectionnerContact(i);
+    ["nom","pren","ville","cp"].forEach(k=>{
+      const td=document.createElement("td");
+      td.textContent=c[k]||"";
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+  document.getElementById("nb-contacts").textContent=compte+" contact(s) affiche(s) sur "+contacts.length;
+  mettreAJourBoutons();
+}
+
+function mettreAJourBoutons(){
+  document.getElementById("btnImprimerUn").disabled=indexSelectionne<0;
+  document.getElementById("btnImprimerTous").disabled=contacts.length===0;
+  document.getElementById("btnSupprimer").disabled=indexSelectionne<0;
+}
+
+function lignesAdresse(c){
+  const lignes=[];
+  const nom=[c.civ,c.pren,c.nom].filter(Boolean).join(" ").toLocaleUpperCase("fr");
+  if(nom)lignes.push(nom);
+  if(c.rue)lignes.push(c.rue);
+  if(c.comp)lignes.push(c.comp);
+  const cpv=[c.cp,(c.ville||"").toLocaleUpperCase("fr")].filter(Boolean).join(" ");
+  if(cpv)lignes.push(cpv);
+  if(c.pays&&c.pays.toLocaleUpperCase("fr")!=="FRANCE")lignes.push(c.pays.toLocaleUpperCase("fr"));
+  return lignes;
+}
+
+function afficherApercu(c){
+  const env=document.createElement("div");
+  env.className="enveloppe-vue";
+  const rep=document.createElement("div");rep.className="repere";
+  const adr=document.createElement("div");adr.className="adresse";adr.textContent=lignesAdresse(c).join("\n");
+  const marque=document.createElement("div");marque.className="marque";marque.textContent="110 x 220 mm";
+  env.append(rep,adr,marque);
+  document.getElementById("zone-apercu").replaceChildren(env);
+}
+
+function genererImpression(liste){
+  const zone=document.getElementById("zone-impression");
+  zone.replaceChildren();
+  liste.forEach(lignes=>{
+    const page=document.createElement("div");page.className="page-impression";
+    const env=document.createElement("div");env.className="env-print";
+    const adr=document.createElement("div");adr.className="adr-print";adr.textContent=lignes.join("\n");
+    env.appendChild(adr);page.appendChild(env);zone.appendChild(page);
+  });
+}
+
+function imprimerSelection(){
+  if(indexSelectionne<0)return;
+  genererImpression([lignesAdresse(contacts[indexSelectionne])]);
+  window.print();
+}
+function imprimerTous(){
+  if(!contacts.length)return;
+  genererImpression(contacts.map(lignesAdresse));
+  window.print();
+}
+
+function telechargerBlob(contenu,nom,type){
+  const blob=new Blob([contenu],{type});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;a.download=nom;
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),2000);
+}
+
+function exporterJSON(){
+  if(!contacts.length){alert("Aucun contact a exporter.");return}
+  telechargerBlob(JSON.stringify(contacts,null,2),"contacts_"+new Date().toISOString().slice(0,10)+".json","application/json;charset=utf-8");
+}
+
+function importerJSON(){document.getElementById("input-import").click()}
+
+function traiterImport(e){
+  const fichier=e.target.files[0];
+  e.target.value="";
+  if(!fichier)return;
+  const lecteur=new FileReader();
+  lecteur.onload=()=>{
+    try{
+      const donnees=JSON.parse(lecteur.result);
+      if(!Array.isArray(donnees))throw new Error("Le fichier doit contenir une liste de contacts.");
+      if(!confirm("Importer "+donnees.length+" contact(s) ? Les contacts existants seront conserves."))return;
+      const cles=new Set(contacts.map(c=>[c.nom,c.cp,c.ville].join("|").toLowerCase()));
+      let ajoutes=0;
+      donnees.forEach(c=>{
+        if(!c||typeof c!=="object")return;
+        const cle=[c.nom,c.cp,c.ville].join("|").toLowerCase();
+        if(!cles.has(cle)){contacts.push(c);cles.add(cle);ajoutes++}
+      });
+      appliquerTrie();enregistrerLocal();rafraichir();
+      alert(ajoutes+" contact(s) ajoute(s).");
+    }catch(err){alert("Fichier JSON illisible : "+err.message)}
+  };
+  lecteur.readAsText(fichier,"utf-8");
+}
+
+function telechargerApp(){
+  try{
+    const code="<!DOCTYPE html>\n"+document.documentElement.outerHTML;
+    telechargerBlob(code,"adresses-enveloppes.html","text/html;charset=utf-8");
+  }catch(err){
+    alert("Le telechargement a echoue. Verifiez les autorisations de telechargement de Brave.");
+  }
+}
+
+function afficherAide(){document.getElementById("modal-aide").classList.add("visible")}
+function fermerAide(){document.getElementById("modal-aide").classList.remove("visible")}
+document.addEventListener("keydown",e=>{if(e.key==="Escape")fermerAide()});
+
+charger();
+</script>
+
+
+</body></html><!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
